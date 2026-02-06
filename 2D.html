@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>POWER GYM - Interactive 2D Experience</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --bg-panel: #0f0f12;
+            --primary: #ff003c; /* Neon Red */
+            --secondary: #00f3ff; /* Cyan */
+            --accent: #ffae00; /* Gold */
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border-glow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- 2D Background Canvas --- */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+        }
+
+        /* --- Navigation --- */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 1.5rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            transition: 0.3s ease;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        nav.scrolled {
+            background: rgba(5, 5, 5, 0.95);
+            padding: 1rem 5%;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: white;
+            text-decoration: none;
+            letter-spacing: 2px;
+            position: relative;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-link {
+            color: var(--text-main);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            position: relative;
+            transition: 0.3s;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background: var(--secondary);
+            transition: 0.3s ease;
+            box-shadow: 0 0 10px var(--secondary);
+        }
+
+        .nav-link:hover {
+            color: var(--secondary);
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .cta-btn {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 0.8rem 2rem;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .cta-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 100%;
+            background: var(--primary);
+            z-index: -1;
+            transition: 0.3s ease;
+        }
+
+        .cta-btn:hover::before {
+            width: 100%;
+        }
+
+        .cta-btn:hover {
+            color: white;
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        /* Mobile Menu Toggle */
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            z-index: 1001;
+        }
+        
+        .bar {
+            width: 30px;
+            height: 3px;
+            background-color: white;
+            transition: 0.3s;
+        }
+
+        /* --- Hero Section --- */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            max-width: 1400px;
+            width: 100%;
+            gap: 4rem;
+            z-index: 2;
+        }
+
+        .hero-text h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4.5rem;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(90deg, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeUp 1s forwards 0.5s;
+        }
+
+        .hero-text h1 span {
+            color: var(--primary);
+            -webkit-text-fill-color: var(--primary);
+            text-shadow: 0 0 20px var(--primary);
+        }
+
+        .hero-text p {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            max-width: 500px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeUp 1s forwards 0.8s;
+        }
+
+        .hero-buttons {
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeUp 1s forwards 1.1s;
+            display: flex;
+            gap: 1rem;
+        }
+
+        /* --- Small 3D Widget Container --- */
+        .hero-3d-wrapper {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            animation: fadeIn 1.5s forwards 0.5s;
+        }
+
+        #three-canvas {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #three-canvas:active {
+            cursor: grabbing;
+        }
+
+        .interaction-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--secondary);
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            opacity: 0.7;
+            pointer-events: none;
+            animation: pulse 2s infinite;
+        }
+
+        /* --- Stats Section --- */
+        .stats-strip {
+            background: var(--bg-panel);
+            padding: 3rem 5%;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--accent);
+            text-shadow: 0 0 15px rgba(255, 174, 0, 0.5);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* --- Interactive Cards (Plans) --- */
+        .section {
+            padding: 6rem 5%;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .section-header .line {
+            width: 100px;
+            height: 4px;
+            background: var(--primary);
+            margin: 0 auto;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 3D Tilt Card Effect */
+        .card {
+            background: var(--bg-panel);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 2.5rem;
+            border-radius: 10px;
+            transition: transform 0.1s ease, box-shadow 0.3s ease;
+            position: relative;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.15);
+            border-color: var(--secondary);
+        }
+
+        .card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: var(--secondary);
+            margin-bottom: 1rem;
+        }
+
+        .price {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            color: white;
+        }
+
+        .features li {
+            list-style: none;
+            margin-bottom: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+        }
+
+        .features li::before {
+            content: '>';
+            color: var(--accent);
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        /* --- Trainers Section --- */
+        .trainer-card {
+            background: var(--bg-panel);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            transition: 0.3s;
+        }
+
+        .trainer-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .trainer-img-placeholder {
+            width: 100%;
+            height: 250px;
+            background: linear-gradient(45deg, #111, #222);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .trainer-img-placeholder img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.7;
+            transition: 0.5s;
+        }
+
+        .trainer-card:hover img {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .trainer-info {
+            padding: 1.5rem;
+        }
+
+        .trainer-info h4 {
+            font-family: 'Orbitron', sans-serif;
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+
+        .trainer-info span {
+            color: var(--primary);
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        /* --- Contact Section --- */
+        .contact-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--bg-panel);
+            padding: 3rem;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .form-control {
+            width: 100%;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #333;
+            padding: 1rem;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(255, 174, 0, 0.2);
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* Scroll Reveal Utility */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s ease;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 992px) {
+            .hero-container {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            
+            .hero-text h1 {
+                font-size: 3rem;
+            }
+
+            .hero-text p {
+                margin: 0 auto 2rem auto;
+            }
+
+            .hero-buttons {
+                justify-content: center;
+            }
+
+            .hero-3d-wrapper {
+                height: 300px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                height: 100vh;
+                width: 70%;
+                background: var(--bg-panel);
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                transition: 0.4s ease;
+                box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+            }
+
+            .nav-links.active {
+                right: 0;
+            }
+
+            .hamburger {
+                display: flex;
+            }
+
+            .hero-text h1 {
+                font-size: 2.5rem;
+            }
+
+            .stats-strip {
+                gap: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 2D Animated Background -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <a href="#" class="logo">POWER<span>GYM</span></a>
+        <div class="nav-links" id="navLinks">
+            <a href="#home" class="nav-link">Home</a>
+            <a href="#plans" class="nav-link">Plans</a>
+            <a href="#trainers" class="nav-link">Trainers</a>
+            <a href="#contact" class="nav-link">Contact</a>
+        </div>
+        <div class="hamburger" id="hamburger">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </div>
+        <button class="cta-btn" onclick="document.getElementById('contact').scrollIntoView()">Join Now</button>
+    </nav>
+
+    <!-- Hero Section with Small 3D Widget -->
+    <section class="hero" id="home">
+        <div class="hero-container">
+            <div class="hero-text">
+                <h1>FORGE YOUR <br><span>LEGACY</span></h1>
+                <p>Experience the ultimate fusion of technology and fitness. State-of-the-art equipment meets elite training programs.</p>
+                <div class="hero-buttons">
+                    <button class="cta-btn" onclick="document.getElementById('plans').scrollIntoView()">Start Now</button>
+                </div>
+            </div>
+            
+            <!-- Interactive 3D Widget Container -->
+            <div class="hero-3d-wrapper" id="canvas-container">
+                <canvas id="three-canvas"></canvas>
+                <div class="interaction-hint">DRAG TO ROTATE</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Strip -->
+    <div class="stats-strip reveal">
+        <div class="stat-item">
+            <div class="stat-number" data-target="2500">0</div>
+            <div class="stat-label">Members</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number" data-target="50">0</div>
+            <div class="stat-label">Trainers</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number" data-target="120">0</div>
+            <div class="stat-label">Machines</div>
+        </div>
+    </div>
+
+    <!-- Plans Section (2D Interactive Cards) -->
+    <section class="section" id="plans">
+        <div class="section-header reveal">
+            <h2>Membership Plans</h2>
+            <div class="line"></div>
+        </div>
+        <div class="grid">
+            <div class="card reveal tilt-card">
+                <h3>BASIC</h3>
+                <div class="price">$29<span>/mo</span></div>
+                <ul class="features">
+                    <li>General Access</li>
+                    <li>Locker Room</li>
+                    <li>Free Wi-Fi</li>
+                </ul>
+                <button class="cta-btn" style="width: 100%; margin-top: 1rem;">Select</button>
+            </div>
+            <div class="card reveal tilt-card" style="border-color: var(--primary);">
+                <div style="position:absolute; top:0; right:0; background:var(--primary); color:white; padding: 5px 10px; font-size:0.8rem; font-weight:bold;">POPULAR</div>
+                <h3>PRO</h3>
+                <div class="price">$59<span>/mo</span></div>
+                <ul class="features">
+                    <li>All Basic Features</li>
+                    <li>Group Classes</li>
+                    <li>Sauna Access</li>
+                    <li>1 PT Session</li>
+                </ul>
+                <button class="cta-btn" style="width: 100%; margin-top: 1rem; background:var(--primary); color:white;">Select</button>
+            </div>
+            <div class="card reveal tilt-card">
+                <h3>ELITE</h3>
+                <div class="price">$99<span>/mo</span></div>
+                <ul class="features">
+                    <li>24/7 Access</li>
+                    <li>Unlimited PT</li>
+                    <li>Nutrition Plan</li>
+                    <li>Private Locker</li>
+                </ul>
+                <button class="cta-btn" style="width: 100%; margin-top: 1rem;">Select</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trainers Section -->
+    <section class="section" id="trainers" style="background: rgba(255,255,255,0.02);">
+        <div class="section-header reveal">
+            <h2>Elite Trainers</h2>
+            <div class="line"></div>
+        </div>
+        <div class="grid">
+            <div class="trainer-card reveal">
+                <div class="trainer-img-placeholder">
+                    <img src="https://picsum.photos/seed/trainer1/400/300" alt="Trainer">
+                </div>
+                <div class="trainer-info">
+                    <h4>Alex Steel</h4>
+                    <span>Strength Coach</span>
+                </div>
+            </div>
+            <div class="trainer-card reveal">
+                <div class="trainer-img-placeholder">
+                    <img src="https://picsum.photos/seed/trainer2/400/300" alt="Trainer">
+                </div>
+                <div class="trainer-info">
+                    <h4>Sarah Vane</h4>
+                    <span>HIIT Specialist</span>
+                </div>
+            </div>
+            <div class="trainer-card reveal">
+                <div class="trainer-img-placeholder">
+                    <img src="https://picsum.photos/seed/trainer3/400/300" alt="Trainer">
+                </div>
+                <div class="trainer-info">
+                    <h4>Marcus Flex</h4>
+                    <span>Bodybuilding</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="section" id="contact">
+        <div class="section-header reveal">
+            <h2>Join The Movement</h2>
+            <div class="line"></div>
+        </div>
+        <div class="contact-container reveal">
+            <form onsubmit="event.preventDefault(); alert('Welcome to Power Gym!');">
+                <div class="form-group">
+                    <input type="text" class="form-control" placeholder="Your Name" required>
+                </div>
+                <div class="form-group">
+                    <input type="email" class="form-control" placeholder="Email Address" required>
+                </div>
+                <div class="form-group">
+                    <select class="form-control">
+                        <option>Select Interest</option>
+                        <option>Basic Plan</option>
+                        <option>Pro Plan</option>
+                        <option>Personal Training</option>
+                    </select>
+                </div>
+                <button type="submit" class="cta-btn" style="width: 100%; padding: 1rem;">SUBMIT</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.9rem; border-top: 1px solid rgba(255,255,255,0.05);">
+        <p>&copy; 2023 POWER GYM. All Rights Reserved.</p>
+    </footer>
+
+    <!-- Three.js Library (CDN) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- 1. UI INTERACTION LOGIC ---
+
+        // Navbar Scroll Effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
+        });
+
+        // Mobile Menu Toggle
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('navLinks');
+        
+        hamburger.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+        });
+
+        // Close menu when clicking a link
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                navLinks.classList.remove('active');
+            });
+        });
+
+        // Scroll Reveal Animation (Intersection Observer)
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    // Trigger counter if it's the stats section
+                    if(entry.target.classList.contains('stats-strip')) {
+                        animateCounters();
+                    }
+                }
+            });
+        }, { threshold: 0.1 });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        // Number Counter Animation
+        let countersAnimated = false;
+        function animateCounters() {
+            if(countersAnimated) return;
+            countersAnimated = true;
+            const counters = document.querySelectorAll('.stat-number');
+            counters.forEach(counter => {
+                const target = +counter.getAttribute('data-target');
+                const increment = target / 100;
+                const updateCount = () => {
+                    const count = +counter.innerText;
+                    if(count < target) {
+                        counter.innerText = Math.ceil(count + increment);
+                        setTimeout(updateCount, 20);
+                    } else {
+                        counter.innerText = target;
+                    }
+                };
+                updateCount();
+            });
+        }
+
+        // 2.5D Tilt Effect for Cards
+        const cards = document.querySelectorAll('.tilt-card');
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -10; // Max rotation deg
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+            });
+        });
+
+
+        // --- 2. SMALL 3D INTERACTIVE WIDGET (Three.js) ---
+        
+        function init3DWidget() {
+            const container = document.getElementById('canvas-container');
+            const canvas = document.getElementById('three-canvas');
+            
+            // Scene Setup
+            const scene = new THREE.Scene();
+            // Transparent background
+            scene.background = null;
+
+            // Camera
+            const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.z = 8;
+
+            // Renderer
+            const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Lighting (Studio Setup)
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const pointLight1 = new THREE.PointLight(0xff003c, 2, 20); // Red light
+            pointLight1.position.set(5, 5, 5);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(0x00f3ff, 2, 20); // Blue light
+            pointLight2.position.set(-5, -5, 5);
+            scene.add(pointLight2);
+            
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+            dirLight.position.set(0, 10, 10);
+            scene.add(dirLight);
+
+            // Object: A Cool Dumbbell
+            const dumbbellGroup = new THREE.Group();
+
+            // Handle
+            const handleGeo = new THREE.CylinderGeometry(0.3, 0.3, 4, 32);
+            handleGeo.rotateZ(Math.PI / 2);
+            const metalMat = new THREE.MeshStandardMaterial({ 
+                color: 0x333333, 
+                metalness: 0.9, 
+                roughness: 0.2 
+            });
+            const handle = new THREE.Mesh(handleGeo, metalMat);
+            dumbbellGroup.add(handle);
+
+            // Weights
+            const weightGeo = new THREE.CylinderGeometry(1, 1, 0.5, 32);
+            weightGeo.rotateZ(Math.PI / 2);
+            const accentMat = new THREE.MeshStandardMaterial({ 
+                color: 0x111111, 
+                metalness: 0.8, 
+                roughness: 0.4,
+                emissive: 0xff003c,
+                emissiveIntensity: 0.2
+            });
+
+            const weightLeft = new THREE.Mesh(weightGeo, accentMat);
+            weightLeft.position.x = -2.5;
+            dumbbellGroup.add(weightLeft);
+
+            const weightRight = new THREE.Mesh(weightGeo, accentMat);
+            weightRight.position.x = 2.5;
+            dumbbellGroup.add(weightRight);
+
+            // Ring accents on weights
+            const ringGeo = new THREE.TorusGeometry(1.1, 0.05, 16, 100);
+            ringGeo.rotateY(Math.PI / 2);
+            const cyanMat = new THREE.MeshBasicMaterial({ color: 0x00f3ff });
+            
+            const ringL = new THREE.Mesh(ringGeo, cyanMat);
+            ringL.position.x = -2.8;
+            dumbbellGroup.add(ringL);
+
+            const ringR = new THREE.Mesh(ringGeo, cyanMat);
+            ringR.position.x = 2.8;
+            dumbbellGroup.add(ringR);
+
+            scene.add(dumbbellGroup);
+
+            // Interaction: Drag to Rotate
+            let isDragging = false;
+            let previousMousePosition = { x: 0, y: 0 };
+
+            const onPointerDown = (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX || e.touches[0].clientX, y: e.clientY || e.touches[0].clientY };
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                const clientX = e.clientX || e.touches[0].clientX;
+                const clientY = e.clientY || e.touches[0].clientY;
+
+                const deltaMove = {
+                    x: clientX - previousMousePosition.x,
+                    y: clientY - previousMousePosition.y
+                };
+
+                const rotateSpeed = 0.005;
+                dumbbellGroup.rotation.y += deltaMove.x * rotateSpeed;
+                dumbbellGroup.rotation.x += deltaMove.y * rotateSpeed;
+
+                previousMousePosition = { x: clientX, y: clientY };
+            };
+
+            const onPointerUp = () => { isDragging = false; };
+
+            // Event Listeners for Mouse & Touch
+            canvas.addEventListener('mousedown', onPointerDown);
+            canvas.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+            
+            canvas.addEventListener('touchstart', onPointerDown, {passive: false});
+            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); onPointerMove(e); }, {passive: false});
+            window.addEventListener('touchend', onPointerUp);
+
+            // Animation Loop
+            const animate = () => {
+                requestAnimationFrame(animate);
+                
+                // Auto rotate slowly if not dragging
+                if(!isDragging) {
+                    dumbbellGroup.rotation.y += 0.005;
+                    dumbbellGroup.rotation.z = Math.sin(Date.now() * 0.001) * 0.1; // Gentle float
+                }
+
+                renderer.render(scene, camera);
+            };
+
+            animate();
+
+            // Handle Resize
+            window.addEventListener('resize', () => {
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+                renderer.setSize(width, height);
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+            });
+        }
+
+
+        // --- 3. 2D BACKGROUND CANVAS ANIMATION ---
+        
+        function init2DBackground() {
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            let width, height;
+            let particles = [];
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = (Math.random() - 0.5) * 0.5;
+                    this.size = Math.random() * 2;
+                }
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if(this.x < 0 || this.x > width) this.vx *= -1;
+                    if(this.y < 0 || this.y > height) this.vy *= -1;
+                }
+                draw() {
+                    ctx.fillStyle = 'rgba(0, 243, 255, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            function initParticles() {
+                particles = [];
+                const count = window.innerWidth < 768 ? 50 : 100; // Performance optimization
+                for(let i=0; i<count; i++) {
+                    particles.push(new Particle());
+                }
+            }
+
+            function animateBg() {
+                ctx.clearRect(0, 0, width, height);
+                
+                // Draw connections
+                ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+                ctx.lineWidth = 1;
+                for(let i=0; i<particles.length; i++) {
+                    const p1 = particles[i];
+                    p1.update();
+                    p1.draw();
+                    
+                    for(let j=i; j<particles.length; j++) {
+                        const p2 = particles[j];
+                        const dx = p1.x - p2.x;
+                        const dy = p1.y - p2.y;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        
+                        if(dist < 150) {
+                            ctx.beginPath();
+                            ctx.moveTo(p1.x, p1.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(animateBg);
+            }
+
+            window.addEventListener('resize', () => {
+                resize();
+                initParticles();
+            });
+
+            resize();
+            initParticles();
+            animateBg();
+        }
+
+        // Initialize Everything
+        window.addEventListener('load', () => {
+            init2DBackground();
+            init3DWidget();
+        });
+
+    </script>
+</body>
+</html>
